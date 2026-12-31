@@ -315,6 +315,7 @@ footer.foot{
            -webkit-print-color-adjust:exact;print-color-adjust:exact;
            padding:1px 4px 3px;font-size:.56rem;}
   input,select,textarea{background:transparent !important;border:none !important;}
+  select{-webkit-appearance:none;appearance:none;}
   table.ts th, table.ts td{font-size:8.5px;}
   .cell-input{padding:1.5px 3px;font-size:8.5px;}
   .static-text{padding:1.5px 3px;font-size:8.5px;}
@@ -469,6 +470,18 @@ footer.foot{
   var DOW_ORDER = ["Mon","Tue","Wed","Thu","Fri"];
   var STORE_KEY = "rcc_timesheet_draft_v1";
 
+  // Hours are entered from a tap-to-pick dropdown (not free-text) so phones
+  // get a native picker instead of forcing a manual number punch-in.
+  // 0-12 in half-hour steps, per Kyle (12.31.26).
+  var HOUR_OPTIONS = (function(){
+    var opts = [];
+    for (var h = 0; h <= 12; h += 0.5) {
+      var label = (h % 1 === 0) ? String(h) : h.toFixed(1);
+      opts.push(label);
+    }
+    return opts;
+  })();
+
   // ---------- where a Submit goes ----------
   // Power Automate flow "Timesheet Submissions" -- When an HTTP request is
   // received trigger, access set to "Anyone" (confirmed working end-to-end
@@ -611,17 +624,22 @@ footer.foot{
 
     DOW_ORDER.forEach(function(dow){
       var td = document.createElement("td");
-      var hInput = document.createElement("input");
-      hInput.type = "number";
-      hInput.step = "0.25";
-      hInput.min = "0";
-      hInput.max = "24";
-      hInput.inputMode = "decimal";
-      hInput.className = "cell-input hours";
-      hInput.id = "hrs_"+dow+"_"+rn;
-      hInput.dataset.day = dow;
-      hInput.dataset.row = rn;
-      td.appendChild(hInput);
+      var hSelect = document.createElement("select");
+      hSelect.className = "cell-input hours";
+      hSelect.id = "hrs_"+dow+"_"+rn;
+      hSelect.dataset.day = dow;
+      hSelect.dataset.row = rn;
+      var blankOpt = document.createElement("option");
+      blankOpt.value = "";
+      blankOpt.textContent = "";
+      hSelect.appendChild(blankOpt);
+      HOUR_OPTIONS.forEach(function(label){
+        var opt = document.createElement("option");
+        opt.value = label;
+        opt.textContent = label;
+        hSelect.appendChild(opt);
+      });
+      td.appendChild(hSelect);
       tr.appendChild(td);
     });
 
@@ -633,7 +651,7 @@ footer.foot{
     var weekTotal = 0;
     DOW_ORDER.forEach(function(dow){
       var sum = 0;
-      document.querySelectorAll('input.hours[data-day="'+dow+'"]').forEach(function(inp){
+      document.querySelectorAll('.hours[data-day="'+dow+'"]').forEach(function(inp){
         var v = parseFloat(inp.value);
         if (!isNaN(v)) sum += v;
       });
@@ -673,9 +691,11 @@ footer.foot{
       if (JOBS[i].label === el.value) { el.value = JOBS[i].value; return; }
     }
   }
-  document.getElementById("rowsBody").addEventListener("input", function(e){
-    normalizeJobInput(e);
-    recalc();
+  ["input","change"].forEach(function(evt){
+    document.getElementById("rowsBody").addEventListener(evt, function(e){
+      normalizeJobInput(e);
+      recalc();
+    });
   });
   recalc();
 
@@ -692,7 +712,7 @@ footer.foot{
                   apprBy: document.getElementById("apprBy").value,
                   apprDate: document.getElementById("apprDate").value,
                   fields: {} };
-    document.querySelectorAll("#rowsBody input, .sig-grid input").forEach(function(inp){
+    document.querySelectorAll("#rowsBody input, #rowsBody select, .sig-grid input").forEach(function(inp){
       if (inp.id) state.fields[inp.id] = inp.value;
     });
     return state;
@@ -706,9 +726,11 @@ footer.foot{
     } catch(e) { /* storage unavailable; ignore */ }
   }
   var debounce = null;
-  document.body.addEventListener("input", function(){
-    clearTimeout(debounce);
-    debounce = setTimeout(saveDraft, 500);
+  ["input","change"].forEach(function(evt){
+    document.body.addEventListener(evt, function(){
+      clearTimeout(debounce);
+      debounce = setTimeout(saveDraft, 500);
+    });
   });
 
   function restoreDraft(){
@@ -755,7 +777,7 @@ footer.foot{
     sigDateInput.value = todayIso;
     document.getElementById("apprBy").value = "";
     document.getElementById("apprDate").value = "";
-    document.querySelectorAll("#rowsBody input").forEach(function(inp){ inp.value = ""; });
+    document.querySelectorAll("#rowsBody input, #rowsBody select").forEach(function(inp){ inp.value = ""; });
     try { localStorage.removeItem(STORE_KEY); } catch(e) {}
     recalc();
   });
