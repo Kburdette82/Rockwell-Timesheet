@@ -448,7 +448,7 @@ footer.foot{
     <button class="ghost" id="clearBtn">Clear form</button>
     <span class="saved-pill" id="savedPill">&#10003; Draft saved on this device</span>
   </div>
-  <p class="hint no-print" id="validationHint" hidden>Enter a Job Number before logging hours on the highlighted row(s).</p>
+  <p class="hint no-print" id="validationHint" hidden>Enter a Job Number before logging hours or a description on the highlighted row(s).</p>
   <p class="hint no-print" id="submitStatus" hidden></p>
   <p class="hint no-print">Tap <strong>Submit Timesheet</strong> to send this directly to the office &mdash; that's all you need to do. <strong>Print / Save a Copy</strong> is only for keeping your own paper or PDF copy. Your entries are kept only in this browser on this device until you submit.</p>
 
@@ -661,7 +661,11 @@ footer.foot{
     });
     document.getElementById("weekTotal").textContent = (Math.round(weekTotal*100)/100).toString();
 
-    // job-required-before-hours validation (soft: highlights, does not block)
+    // job-required validation: a Job Number is required on any row where
+    // hours have been logged, AND (per Kyle, 1.1.27) on a write-in ("blank")
+    // row the moment its free-text Description box has anything typed in
+    // it -- using one of those description boxes without a job number
+    // defeats the point of the row for job costing.
     var anyMissing = false;
     for (var i=0;i<ROWS.length;i++){
       if (ROWS[i].kind === "flat") continue; // PTO/Holiday/Other don't need a Job Number
@@ -672,8 +676,13 @@ footer.foot{
         var inp = document.getElementById("hrs_"+dow+"_"+rn);
         if (inp && parseFloat(inp.value) > 0) rowHasHours = true;
       });
+      var rowHasDesc = false;
+      if (ROWS[i].kind === "blank") {
+        var descEl = document.getElementById("desc_"+rn);
+        if (descEl && descEl.value.trim()) rowHasDesc = true;
+      }
       if (job) {
-        if (rowHasHours && !job.value.trim()) {
+        if ((rowHasHours || rowHasDesc) && !job.value.trim()) {
           job.classList.add("job-missing");
           anyMissing = true;
         } else {
