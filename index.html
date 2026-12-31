@@ -420,7 +420,7 @@ footer.foot{
         <input type="text" id="sigName" autocomplete="name">
       </div>
       <div>
-        <label class="flabel" for="sigDate">Date</label>
+        <label class="flabel" for="sigDate">Date Signed</label>
         <input type="date" id="sigDate">
       </div>
       <div>
@@ -490,6 +490,16 @@ footer.foot{
   // through Dec 31 of (this year + 1), so the list stays current without a rebuild.
   var weekOfSel = document.getElementById("weekOf");
   var today = new Date();
+  var todayIso = isoDate(today);
+
+  // ---------- Date Signed: required, can't be backdated before today ----------
+  // Kyle, 12.31.26: require a signed date and don't let it be picked before the
+  // day the form is actually being filled out (no backdating). The native date
+  // picker's min= keeps most users from even seeing earlier dates; the submit
+  // handler below re-checks in case a date got typed in directly.
+  var sigDateInput = document.getElementById("sigDate");
+  sigDateInput.min = todayIso;
+
   var startYear = today.getFullYear() - 1;
   var endYear = today.getFullYear() + 1;
   var cursor = mondayOf(new Date(startYear, 0, 1));
@@ -719,6 +729,13 @@ footer.foot{
   }
   restoreDraft();
 
+  // A restored draft's Date Signed can be stale (saved on an earlier day, or
+  // never set at all) -- default it to today and bump it forward if it's
+  // somehow still in the past, rather than silently leaving an invalid value.
+  if (!sigDateInput.value || sigDateInput.value < todayIso) {
+    sigDateInput.value = todayIso;
+  }
+
   document.getElementById("clearBtn").addEventListener("click", function(){
     if (!window.confirm) { /* no-op */ }
     var ok = true;
@@ -728,7 +745,7 @@ footer.foot{
     document.getElementById("notes").value = "";
     document.getElementById("certify").checked = false;
     document.getElementById("sigName").value = "";
-    document.getElementById("sigDate").value = "";
+    sigDateInput.value = todayIso;
     document.getElementById("apprBy").value = "";
     document.getElementById("apprDate").value = "";
     document.querySelectorAll("#rowsBody input").forEach(function(inp){ inp.value = ""; });
@@ -945,6 +962,9 @@ footer.foot{
     if (!empName) { showSubmitStatus("warn", "Enter your name before submitting."); return; }
     if (!weekIso) { showSubmitStatus("warn", "Pick the Week Of before submitting."); return; }
     if (!certify) { showSubmitStatus("warn", "Check the certification box before submitting."); return; }
+    var sigDateVal = sigDateInput.value;
+    if (!sigDateVal) { showSubmitStatus("warn", "Enter the Date Signed before submitting."); return; }
+    if (sigDateVal < todayIso) { showSubmitStatus("warn", "The Date Signed can't be before today \u2014 pick today or a later date."); return; }
     recalc();
     if (!document.getElementById("validationHint").hidden) {
       showSubmitStatus("warn", "Enter a Job Number on every highlighted row before submitting.");
