@@ -248,9 +248,15 @@ td.desc-c .static-text{text-align:left;}
 .cert-line input[type=checkbox]{margin-top:3px;width:16px;height:16px;flex:0 0 auto;}
 
 .sig-grid{
-  display:grid;grid-template-columns: 2fr 1fr 2fr 1fr;gap:10px;margin-top:12px;
+  display:grid;grid-template-columns: 2fr 1fr;gap:10px;margin-top:12px;
 }
 @media (max-width:640px){ .sig-grid{grid-template-columns: 1fr 1fr;} }
+
+/* Approved By / Approved Date are office-only -- the employee filling this
+   out on screen never sees or can tab into them (no input to leave blank or
+   guess at); the office still gets both lines on the printed/PDF copy so
+   there's a place to sign off on approval there. */
+.office-only{display:none;}
 
 .actions{
   display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 6px;
@@ -323,9 +329,10 @@ footer.foot{
   .week-total-row{margin-top:4px !important;}
   .week-total-row .static-cell{font-size:.62rem;}
   .week-total-row .wk-val{font-size:.8rem;}
-  .sig-grid{margin-top:6px;gap:6px;}
+  .sig-grid{margin-top:6px;gap:6px;grid-template-columns: 2fr 1fr 2fr 1fr !important;}
   .sig-grid .flabel{font-size:.6rem;}
   .sig-grid input{padding:3px 5px;font-size:8px;}
+  .office-only{display:block !important;}
   footer.foot{margin-top:6px;padding-top:4px;font-size:.58rem;}
   thead th, tbody td, .totals-foot td{position:static !important;box-shadow:none !important;}
 }
@@ -423,11 +430,11 @@ footer.foot{
         <label class="flabel" for="sigDate">Date Signed</label>
         <input type="date" id="sigDate">
       </div>
-      <div>
+      <div class="office-only">
         <label class="flabel" for="apprBy">Approved By</label>
         <input type="text" id="apprBy">
       </div>
-      <div>
+      <div class="office-only">
         <label class="flabel" for="apprDate">Date</label>
         <input type="date" id="apprDate">
       </div>
