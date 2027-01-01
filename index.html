@@ -561,6 +561,27 @@ footer.foot{
   weekOfSel.addEventListener("change", updateDates);
   updateDates();
 
+  // ---------- Employee Name: auto-normalize to Title Case ----------
+  // Kyle, 1.1.27: the office's biweekly ledger matches submissions to an
+  // employee by this printed name, so two submissions from the same person
+  // in different casing ("andrew timmons" vs "Andrew Timmons") used to file
+  // as two different people until caught and merged by hand. Auto-formatting
+  // this field as Title Case when the employee leaves it (blur) keeps every
+  // submission consistent at the source, whatever case they actually type
+  // in. Handles hyphens and apostrophes (e.g. "mary-jane o'brien" ->
+  // "Mary-Jane O'Brien") so real name punctuation still capitalizes right.
+  function titleCaseName(s){
+    return String(s||"").trim().replace(/\s+/g, " ").replace(/[A-Za-z]+(?:['\u2019-][A-Za-z]+)*/g, function(word){
+      return word.replace(/[A-Za-z]+/g, function(part){
+        return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+      });
+    });
+  }
+  var employeeNameInput = document.getElementById("employeeName");
+  employeeNameInput.addEventListener("blur", function(){
+    employeeNameInput.value = titleCaseName(employeeNameInput.value);
+  });
+
   // ---------- job datalist ----------
   var datalist = document.createElement("datalist");
   datalist.id = "jobList";
@@ -1000,7 +1021,8 @@ footer.foot{
     submitStatus.hidden = false;
   }
   submitBtn.addEventListener("click", function(){
-    var empName = document.getElementById("employeeName").value.trim();
+    var empName = titleCaseName(document.getElementById("employeeName").value);
+    document.getElementById("employeeName").value = empName;
     var weekIso = weekOfSel.value;
     var weekLabel = weekOfSel.options[weekOfSel.selectedIndex] ? weekOfSel.options[weekOfSel.selectedIndex].textContent : "";
     var certify = document.getElementById("certify").checked;
