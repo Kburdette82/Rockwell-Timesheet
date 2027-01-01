@@ -472,10 +472,17 @@ footer.foot{
 
   // Hours are entered from a tap-to-pick dropdown (not free-text) so phones
   // get a native picker instead of forcing a manual number punch-in.
-  // 0-12 in half-hour steps, per Kyle (12.31.26).
+  // 0.5-12 in half-hour steps, per Kyle (12.31.26, then 1.1.27: dropped the
+  // "0" option -- an accidental tap that lands on 0 used to leave a literal
+  // "0" sitting in the cell, which reads as real (if unintentional) data and
+  // can trip the job-required validation on a row that was never meant to
+  // have anything in it. Leaving the cell blank (the default empty option)
+  // is already how "no hours" is expressed, so 0 added nothing but a chance
+  // to mis-tap -- removed rather than kept as a redundant, riskier synonym
+  // for blank.
   var HOUR_OPTIONS = (function(){
     var opts = [];
-    for (var h = 0; h <= 12; h += 0.5) {
+    for (var h = 0.5; h <= 12; h += 0.5) {
       var label = (h % 1 === 0) ? String(h) : h.toFixed(1);
       opts.push(label);
     }
@@ -506,8 +513,11 @@ footer.foot{
     return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate());
   }
 
-  // ---------- build Week-Of options: every Monday from Jan 1 of (this year - 1)
-  // through Dec 31 of (this year + 1), so the list stays current without a rebuild.
+  // ---------- build Week-Of options: 2 weeks back through 2 weeks ahead of
+  // the current week, recomputed fresh off today's date every time the page
+  // loads -- so the list always stays current without a rebuild, and per
+  // Kyle (1.1.27) doesn't force scrolling through a year's worth of Mondays
+  // nobody needs ("We don't need all those options").
   var weekOfSel = document.getElementById("weekOf");
   var today = new Date();
   var todayIso = isoDate(today);
@@ -520,15 +530,13 @@ footer.foot{
   var sigDateInput = document.getElementById("sigDate");
   sigDateInput.min = todayIso;
 
-  var startYear = today.getFullYear() - 1;
-  var endYear = today.getFullYear() + 1;
-  var cursor = mondayOf(new Date(startYear, 0, 1));
-  if (cursor.getFullYear() < startYear) cursor.setDate(cursor.getDate() + 7);
   var thisMonday = mondayOf(today);
+  var WEEKS_BACK = 2, WEEKS_AHEAD = 2;
   var mondayOptions = [];
-  while (cursor.getFullYear() <= endYear) {
-    mondayOptions.push(new Date(cursor));
-    cursor.setDate(cursor.getDate() + 7);
+  for (var wk = -WEEKS_BACK; wk <= WEEKS_AHEAD; wk++) {
+    var d = new Date(thisMonday);
+    d.setDate(d.getDate() + wk * 7);
+    mondayOptions.push(d);
   }
   mondayOptions.forEach(function(d){
     var opt = document.createElement("option");
